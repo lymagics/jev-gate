@@ -315,3 +315,29 @@ def test_judges_a_touched_class_when_git_uses_mnemonic_prefixes():
             equal_to(1),
             "A user setting of diff.mnemonicPrefix must not hide a touched class",
         )
+
+
+def test_judges_a_touched_class_when_the_root_is_a_subdirectory():
+    with Scratch("app-subdirectory") as scratch:
+        base = scratch.write({"g.yml": GATES, "svc/api/orders.py": "ω = 0\n"}).commit(
+            "plant"
+        )
+        scratch.write(
+            {"svc/api/orders.py": "ω = 0\n\nclass OrderRouter:\n    pass\n"}
+        ).commit("router")
+        assert_that(
+            Application(
+                [
+                    "--config",
+                    os.path.join(scratch.path, "g.yml"),
+                    "--base",
+                    base,
+                    "--root",
+                    os.path.join(scratch.path, "svc", "api"),
+                ],
+                FakeConnection(FakeModel({"vague-type-name": 0.96})),
+                FakeLog(),
+            ).code(),
+            equal_to(1),
+            "A class touched under a subdirectory root must be judged in diff mode",
+        )
