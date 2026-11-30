@@ -101,3 +101,34 @@ def test_offers_changed_tests():
             contains_exactly("adds"),
             "Diff mode must offer the edited test",
         )
+
+
+def test_offers_a_test_that_only_lost_an_assertion():
+    with Scratch("diff-lost-assertion") as scratch:
+        base = scratch.write(
+            {
+                "ledger_test.py": "def test_sums_negative_cents():\n"
+                "    assert total([-7, -13]) == -20\n"
+                "    assert total([]) == 0\n"
+            }
+        ).commit("base")
+        scratch.write(
+            {
+                "ledger_test.py": "def test_sums_negative_cents():\n"
+                "    assert total([-7, -13]) == -20\n"
+            }
+        ).commit("drop an assertion")
+        repository = GitRepository(scratch.path)
+        assert_that(
+            [
+                c.name()
+                for c in DiffSources(
+                    repository,
+                    base,
+                    Selection(Worktree(repository, scratch.path), Paths(["**"], [])),
+                    packs(),
+                ).candidates("changed_test")
+            ],
+            contains_exactly("test_sums_negative_cents"),
+            "Diff mode must offer a test whose change only deletes lines",
+        )
