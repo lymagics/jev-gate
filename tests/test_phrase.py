@@ -31,3 +31,12 @@ def test_always_starts_with_it(raw: str):
     assert_that(
         str(Phrase(raw)).split(" ")[0], equal_to("it"), f"'{raw}' must start with it"
     )
+
+
+def test_keeps_a_trailing_test_word_after_the_test_prefix():
+    assert_that(
+        str(Phrase("test_retries_a_flaky_test")),
+        equal_to("it retries a flaky test"),
+        "A name with the 'test_' prefix must keep its last word 'test', "
+        "because it is part of the claim",
+    )
