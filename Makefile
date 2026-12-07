@@ -19,7 +19,7 @@ help:
 	@echo "PYTHON defaults to $(PYTHON)"
 
 grammars:
-	$(PYTHON) -c "import glob, yaml, tree_sitter_language_pack as t; t.download(sorted({n for f in glob.glob('jev_gate/packs/*.yml') for n in yaml.safe_load(open(f))['grammars'].values()}))"
+	$(PYTHON) -c "import glob, yaml, tree_sitter_language_pack as t; [t.get_language(n) for n in sorted({n for f in glob.glob('jev_gate/packs/*.yml') for n in yaml.safe_load(open(f))['grammars'].values()})]"
 
 unit: grammars
 	$(PYTHON) -m pytest -m "not deep and not online" --cov --cov-report=term-missing --cov-fail-under=90
