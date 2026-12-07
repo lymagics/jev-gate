@@ -112,3 +112,26 @@ def test_ignores_new_test_that_shares_a_name_with_an_old_one():
         "A brand-new test must not count as a changed version of an older test "
         "with the same name in another class",
     )
+
+
+def test_offers_a_python_test_that_gained_a_skip_decorator():
+    assert_that(
+        [
+            candidate.name()
+            for candidate in ChangedTests(
+                FakeTree(
+                    {"ledger_test.py": "def test_rounds_half_cents():\n    assert 5\n"}
+                ),
+                FakeTree(
+                    {
+                        "ledger_test.py": "@pytest.mark.skip\n"
+                        "def test_rounds_half_cents():\n    assert 5\n"
+                    }
+                ),
+                packs(),
+                FakeLines({"ledger_test.py": {1}}),
+            )
+        ],
+        contains_exactly("test_rounds_half_cents"),
+        "A Python test that gained a skip decorator must be offered as changed",
+    )
