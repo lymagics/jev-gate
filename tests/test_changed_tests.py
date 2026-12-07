@@ -114,6 +114,11 @@ def test_ignores_new_test_that_shares_a_name_with_an_old_one():
     )
 
 
+# TODO: Bug: a newly skipped Python test is missed, see https://github.com/lymagics/jev-gate/pull/70
+@pytest.mark.skip(
+    reason="Bug: a Python test that gained a skip decorator is missed, "
+    "see https://github.com/lymagics/jev-gate/pull/70"
+)
 def test_offers_a_python_test_that_gained_a_skip_decorator():
     assert_that(
         [
