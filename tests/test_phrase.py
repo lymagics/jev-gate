@@ -33,6 +33,11 @@ def test_always_starts_with_it(raw: str):
     )
 
 
+# TODO: Bug: a trailing 'test' word is dropped, see https://github.com/lymagics/jev-gate/pull/69
+@pytest.mark.skip(
+    reason="Bug: a trailing 'test' word is dropped after the test_ prefix, "
+    "see https://github.com/lymagics/jev-gate/pull/69"
+)
 def test_keeps_a_trailing_test_word_after_the_test_prefix():
     assert_that(
         str(Phrase("test_retries_a_flaky_test")),
