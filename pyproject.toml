@@ -27,7 +27,7 @@ dev = [
     "hypothesis==6.170.33",
     "black==26.12.0",
     "flake8==7.5.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
 ]
 
 [project.scripts]
