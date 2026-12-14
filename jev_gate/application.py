@@ -10,6 +10,7 @@ from jev_gate.full_sources import FullSources
 from jev_gate.gates_file import GatesFile
 from jev_gate.git import GitRepository
 from jev_gate.joined import Joined
+from jev_gate.revision import Revision
 from jev_gate.selection import Selection
 from jev_gate.trial import Trial
 from jev_gate.valid_gates_file import ValidGatesFile
@@ -48,6 +49,7 @@ class Application:
         parser.add_argument("--config", default=".github/jev-gates.yml")
         parser.add_argument("--mode", choices=["diff", "full"], default="diff")
         parser.add_argument("--base", default="")
+        parser.add_argument("--committed", action="store_true")
         parser.add_argument("--root", default=".")
         parser.add_argument("--jobs", type=int, default=8)
         parser.add_argument("--log", choices=["github", "plain"], default="github")
@@ -77,7 +79,14 @@ class Application:
 
     def _sources(self, options: argparse.Namespace, settings: Settings) -> Sources:
         repository = GitRepository(options.root)
-        tree = Selection(Worktree(repository, options.root), settings.mask())
+        tree = Selection(
+            (
+                Revision(repository, "HEAD")
+                if options.committed
+                else Worktree(repository, options.root)
+            ),
+            settings.mask(),
+        )
         packs = (
             PackDirectory(os.path.join(os.path.dirname(__file__), "packs"))
             .packs()
@@ -93,5 +102,7 @@ class Application:
                     "full history ('fetch-depth: 0' on GitHub, 'GIT_DEPTH: 0' on "
                     "GitLab)"
                 ) from e
-            result = DiffSources(repository, base, tree, packs)
+            result = DiffSources(
+                repository, base, tree, packs, committed=options.committed
+            )
         return result

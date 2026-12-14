@@ -14,12 +14,19 @@ from jev_gate.touched import Touched
 
 class DiffSources(Sources):
     def __init__(
-        self, repository: Repository, base: str, tree: Selection, packs: Packs
+        self,
+        repository: Repository,
+        base: str,
+        tree: Selection,
+        packs: Packs,
+        *,
+        committed: bool = False,
     ):
         self.repository = repository
         self.base = base
         self.tree = tree
         self.packs = packs
+        self.committed = committed
 
     def candidates(self, scope: str) -> Candidates:
         special = {
@@ -51,6 +58,7 @@ class DiffSources(Sources):
                 "--no-renames",
                 "-U3",
                 self.base,
+                *(["HEAD"] if self.committed else []),
                 "--",
             )
         )
