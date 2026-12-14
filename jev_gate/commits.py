@@ -24,13 +24,13 @@ class Commits(Candidates):
             "log",
             "--reverse",
             "--no-merges",
-            "--format=%H%x1f%s%x1f%b%x1e",
+            "-z",
+            "--format=%H%x00%s%x00%b",
             f"{self.base}..HEAD",
         )
-        for record in log.split("\x1e"):
-            if record.strip("\n"):
-                sha, subject, body = record.strip("\n").split("\x1f", 2)
-                yield self._candidate(sha, subject, body.strip())
+        fields = iter(log.removesuffix("\0").split("\0") if log else [])
+        for sha, subject, body in zip(fields, fields, fields, strict=True):
+            yield self._candidate(sha, subject, body.strip())
 
     def _candidate(self, sha: str, subject: str, body: str) -> Candidate:
         patch = Patch(

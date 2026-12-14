@@ -89,7 +89,7 @@ gates:
 name: Jev Gate
 
 on:
-  pull_request:
+  pull_request_target:
 
 permissions:
   contents: read
@@ -99,15 +99,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
       - uses: lymagics/jev-gate@vX.Y.Z
         with:
-          config: .github/jev-gates.yml
-          mode: diff
-          base: ${{ github.event.pull_request.base.sha }}
+          mode: pull-request
         env:
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
 ```
@@ -116,12 +110,17 @@ Replace `vX.Y.Z` with a [release](https://github.com/lymagics/jev-gate/releases)
 tag. The Action then installs the same version of `jev-gate` from PyPI; any
 other ref, such as a branch or a commit, builds it from source.
 
-Two lines in that workflow matter:
+For forks, keep this job dedicated to Jev Gate and pin the action to a
+reviewed commit. Do not check out the PR or run contributor scripts in this
+job. `pull_request_target` runs the trusted workflow with access to secrets.
+Use a separate unprivileged `pull_request` workflow for tests.
 
-- `fetch-depth: 0` brings in the full history, so the base commit is there
-  to diff against.
-- `ref: ...head.sha` checks out the real head of the pull request, so the
-  merge commit GitHub creates doesn't get judged as one of your commits.
+On a Linux runner, `pull-request` uses the built-in read token to fetch
+the base commit and PR ref into a temporary bare repository. It verifies
+the event head, reads the rules from the base commit and runs diff gates
+against Git objects. A new push invalidates a stale fetch. Changes to the
+rules take effect after merge. Forks can trigger paid model requests and
+selected source text goes to Typesafe. Set spending limits accordingly.
 
 Open a pull request. Every gate that fires shows up as an annotation on the
 line it is about, and the job fails.
@@ -630,9 +629,10 @@ version.
 | Input | Option | Default | Meaning |
 | --- | --- | --- | --- |
 | `config` | `--config` | `.github/jev-gates.yml` | Path to the gates file |
-| `mode` | `--mode` | `diff` | `diff` or `full` |
+| `mode` | `--mode` | `diff` | `diff`, `full` or Action-only `pull-request` |
 | `base` | `--base` | | Commit to compare with; required in diff mode |
 | `jobs` | `--jobs` | `8` | Requests sent to Jev in parallel |
+| | `--committed` | off | Read HEAD instead of working files |
 | | `--root` | `.` | Repository directory |
 | | `--log` | `github` | `github` or `plain` |
 

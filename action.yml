@@ -9,7 +9,7 @@ inputs:
     required: false
     default: .github/jev-gates.yml
   mode:
-    description: "'diff' judges candidates the change touches; 'full' judges every candidate."
+    description: "'pull-request' reads a pull_request_target event without checkout, 'diff' judges changes and 'full' judges every candidate."
     required: false
     default: diff
   base:
@@ -37,11 +37,24 @@ runs:
           package="$SOURCE"
         fi
         python -m pip install --quiet --disable-pip-version-check "$package"
-    - shell: bash
+    - if: inputs.mode == 'pull-request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BASE: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        CONFIG: ${{ inputs.config }}
+        JOBS: ${{ inputs.jobs }}
+        SOURCE: ${{ github.action_path }}
+      run: bash "$SOURCE/pull-request.sh"
+    - if: inputs.mode != 'pull-request'
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+        MODE: ${{ inputs.mode }}
+        BASE: ${{ inputs.base }}
+        JOBS: ${{ inputs.jobs }}
       run: >-
-        python -m jev_gate
-        --config "${{ inputs.config }}"
-        --mode "${{ inputs.mode }}"
-        --base "${{ inputs.base }}"
-        --jobs "${{ inputs.jobs }}"
-        --root "${{ github.workspace }}"
+        python -m jev_gate --config "$CONFIG" --mode "$MODE"
+        --base "$BASE" --jobs "$JOBS" --root "$GITHUB_WORKSPACE"
